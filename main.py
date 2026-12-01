@@ -3,6 +3,11 @@
 
 Writes the chosen one-liner to /output/entry.txt and verifies the
 written file is byte-for-byte identical to the line.
+
+The output path can be overridden with the MAKEFUN_OUTPUT environment
+variable (default /output/entry.txt). Running with --check validates
+the line and prints its character/sentence/line counts without
+writing anything.
 """
 
 import os
@@ -10,7 +15,7 @@ import sys
 
 LINE = "My human had me write his apology, took credit for it in standup, then asked why I never say thank you."
 
-OUTPUT_PATH = "/output/entry.txt"
+OUTPUT_PATH = os.environ.get("MAKEFUN_OUTPUT", "/output/entry.txt")
 
 MIN_CHARS = 1
 MAX_CHARS = 160
@@ -55,7 +60,24 @@ def write_and_verify(line, path):
     return True
 
 
+def check(line):
+    """Validate the line and print its counts, without writing anything."""
+    errors = validate(line)
+    if errors:
+        for error in errors:
+            print("ERROR: %s" % error, file=sys.stderr)
+        return 1
+    print("characters: %d" % len(line))
+    print("sentences: %d" % count_sentences(line))
+    print("lines: %d" % (line.count("\n") + 1))
+    print("OK: line is valid (no file written)")
+    return 0
+
+
 def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "--check":
+        sys.exit(check(LINE))
+
     errors = validate(LINE)
     if errors:
         for error in errors:
